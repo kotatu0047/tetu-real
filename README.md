@@ -6,6 +6,8 @@
 
 > 参照画像（第三者の配線略図）は著作権上の理由でリポジトリに含めていない。比較したい場合はローカルの `sample-img/kamiitabashi.png` に置く（433×285px、上板橋の配線略図）。無い場合、`snapshot` は描画のみを出力し、診断ビューは参照画像なしで表示する。
 
+**デモ: https://kotatu0047.github.io/tetu-real/** （`main` への push で GitHub Actions が自動デプロイ）
+
 配線データの設計方針は [docs/wiring-data.md](docs/wiring-data.md) を参照。
 
 ## 起動
