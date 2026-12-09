@@ -1,0 +1,219 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  color: #1a1a1a;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.diagram-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #ccc;
+  border-bottom: none;
+  box-sizing: border-box;
+  background: #fff;
+  position: relative;
+}
+
+.diagram-title {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  font-size: 0.95rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.diagram-title span {
+  margin-left: 0.4em;
+  font-weight: 500;
+  color: #555;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+.control-dock {
+  flex: 0 0 auto;
+  width: 100%;
+  border: 1px solid #ccc;
+  background: #f5f5f5;
+  box-sizing: border-box;
+}
+
+.control-dock__primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 0.85rem 1.25rem;
+  min-height: 72px;
+}
+
+.transport {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.transport button,
+.btn-details {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  color: #1a1a1a;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.transport button:hover,
+.btn-details:hover {
+  background: #eee;
+}
+
+.btn-play {
+  min-width: 5.5rem;
+  font-weight: 600;
+}
+
+.control-time {
+  flex: 1 1 200px;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.control-time input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+
+.control-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: #555;
+  flex-shrink: 0;
+}
+
+.control-field--speed {
+  min-width: 120px;
+}
+
+.control-field select {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+  color: #1a1a1a;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+}
+
+.control-field input[type='range'] {
+  width: 100%;
+}
+
+.control-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: #666;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.control-meta__sep {
+  opacity: 0.5;
+}
+
+.control-meta code {
+  font-size: 0.75rem;
+  color: #333;
+  background: #eee;
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+}
+
+.btn-details {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.control-dock__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0 1.25rem 1rem;
+  border-top: 1px solid #ddd;
+  background: #fff;
+}
+
+.status ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.status li + li {
+  margin-top: 0.2rem;
+}
+
+.control-dock__details {
+  max-height: 40vh;
+  overflow: auto;
+  padding-top: 0.75rem;
+}
+
+.segments {
+  flex: 1;
+  min-width: 280px;
+  align-self: flex-start;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.segments th,
+.segments td {
+  border: 1px solid #ddd;
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+  color: #444;
+}
+
+.segments tr.active {
+  background: #e7f1ff;
+}
+
+.segments th {
+  color: #222;
+  background: #f0f0f0;
+}
