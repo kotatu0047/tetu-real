@@ -1,7 +1,8 @@
 import { buildRoute } from '../../graph/build';
 import type { TrainService } from '../../types/timetable';
 import type { TrainSpec } from '../../types/train';
-import { tokiwadaiKamiitabashiGraph as graph } from './sections/tokiwadai-kamiitabashi.graph';
+// 進路はつながりだけで決まるので、地図データを付ける前のグラフで組み立てる
+import { tokiwadaiKamiitabashiTopology as graph } from './sections/tokiwadai-kamiitabashi.graph';
 
 export const tojoTrains = {
   local10: { id: 'local10', name: '10000系 10両', cars: 10, carLengthM: 20, color: '#2f6fde' },

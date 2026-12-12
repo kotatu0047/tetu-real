@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "snapshot": "tsx scripts/snapshot.mjs",
     "render-scene": "tsx scripts/render-scene.mjs",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "osm:fetch": "node scripts/osm/fetch.mjs",
+    "osm:geo": "tsx scripts/osm/build-geo.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",
