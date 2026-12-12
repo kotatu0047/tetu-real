@@ -1,0 +1,12 @@
+{
+ "source": "scripts/osm/estimate-speeds.mjs（OSM の線形からの推定。docs/speed-estimate.md）",
+ "vmaxKmh": {
+  "ki_1_w": 35,
+  "ki_1": 90,
+  "ki_1_e": 35,
+  "ki_3_w": 45,
+  "ki_3_e": 35,
+  "ki_x_w": 35,
+  "ki_x_e": 25
+ }
+}

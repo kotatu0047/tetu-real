@@ -12,7 +12,8 @@
     "render-scene": "tsx scripts/render-scene.mjs",
     "typecheck": "tsc -b",
     "osm:fetch": "node scripts/osm/fetch.mjs",
-    "osm:geo": "tsx scripts/osm/build-geo.mjs"
+    "osm:geo": "tsx scripts/osm/build-geo.mjs",
+    "osm:speeds": "tsx scripts/osm/estimate-speeds.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
