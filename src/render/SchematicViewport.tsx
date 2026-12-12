@@ -19,12 +19,16 @@ interface Props {
   worldHeight: number;
   children: (transform: ViewportTransform) => ReactNode;
   onTransformChange?: (t: ViewportTransform) => void;
+  /** 追従する点の x（世界座標。選択中の列車の先頭など）。指定すると「追従」ボタンが出る */
+  followX?: number | null;
 }
 
 const MIN_SCALE = 0.08;
 const MAX_SCALE = 6;
 const ZOOM_FACTOR = 1.15;
 const FIT_PAD = 16;
+/** 追従するときの最小の拡大率（構内の配線が読める大きさ） */
+const FOLLOW_MIN_SCALE = 0.6;
 
 const clampScale = (s: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
@@ -36,7 +40,7 @@ function zoomAround(prev: ViewportTransform, px: number, py: number, nextScale: 
   return { scale, x: px - wx * scale, y: py - wy * scale };
 }
 
-export function SchematicViewport({ worldWidth, worldHeight, children, onTransformChange }: Props) {
+export function SchematicViewport({ worldWidth, worldHeight, children, onTransformChange, followX }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [transform, setTransform] = useState<ViewportTransform>({ x: 0, y: 0, scale: 1 });
   const [dragging, setDragging] = useState(false);
@@ -44,6 +48,12 @@ export function SchematicViewport({ worldWidth, worldHeight, children, onTransfo
   const userMovedRef = useRef(false);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ dist: number } | null>(null);
+  const canFollow = followX !== undefined;
+  const [following, setFollowing] = useState(canFollow);
+  const followingRef = useRef(following);
+  useEffect(() => {
+    followingRef.current = following;
+  }, [following]);
 
   useEffect(() => {
     onTransformChange?.(transform);
@@ -65,6 +75,7 @@ export function SchematicViewport({ worldWidth, worldHeight, children, onTransfo
 
   const fit = useCallback(() => {
     userMovedRef.current = false;
+    setFollowing(false);
     const t = computeFit();
     if (t) setTransform(t);
   }, [computeFit]);
@@ -74,13 +85,23 @@ export function SchematicViewport({ worldWidth, worldHeight, children, onTransfo
     const el = containerRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      if (userMovedRef.current) return;
+      if (userMovedRef.current || followingRef.current) return;
       const t = computeFit();
       if (t) setTransform(t);
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [computeFit]);
+
+  // 追従: 拡大率は保ったまま（小さすぎるときは広げて）、点 followX を画面の中央に置く
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !following || followX == null) return;
+    setTransform((prev) => {
+      const scale = Math.max(prev.scale, FOLLOW_MIN_SCALE);
+      return { scale, x: el.clientWidth / 2 - followX * scale, y: el.clientHeight / 2 - (worldHeight / 2) * scale };
+    });
+  }, [following, followX, worldHeight]);
 
   // wheel は passive でない native リスナーで登録しないと preventDefault が効かない
   useEffect(() => {
@@ -146,6 +167,7 @@ export function SchematicViewport({ worldWidth, worldHeight, children, onTransfo
 
     const dx = next.x - last.x;
     const dy = next.y - last.y;
+    if (Math.hypot(dx, dy) > 0) setFollowing(false);
     setTransform((prev) => ({ ...prev, x: prev.x + dx, y: prev.y + dy }));
   };
 
@@ -167,6 +189,11 @@ export function SchematicViewport({ worldWidth, worldHeight, children, onTransfo
         <button type="button" onClick={fit}>
           全体
         </button>
+        {canFollow && (
+          <button type="button" aria-pressed={following} onClick={() => setFollowing((f) => !f)}>
+            追従
+          </button>
+        )}
       </div>
       <div
         className="viewport-surface"

@@ -46,7 +46,8 @@ function TrackLayer({ edges, graph, lod }: { edges: TrackEdge[]; graph: TrackGra
     degree.set(e.from, (degree.get(e.from) ?? 0) + 1);
     degree.set(e.to, (degree.get(e.to) ?? 0) + 1);
   }
-  const buffers = lod >= 2 ? edges.filter((e) => e.role === 'siding') : [];
+  // 区間の外へ続く線（tags に continues）には車止めを描かない
+  const buffers = lod >= 2 ? edges.filter((e) => e.role === 'siding' && !e.tags?.includes('continues')) : [];
   return (
     <g className="layer-tracks" fill="none" stroke={INK} strokeWidth={TRACK_W} strokeLinejoin="round">
       {/* 1 つの path にまとめると接続部でアンチエイリアスが二重にならない */}

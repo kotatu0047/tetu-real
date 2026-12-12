@@ -1,4 +1,5 @@
-// 上板橋の配線図を参照画像と同じ座標系でヘッドレス描画し、重ね合わせ／差分を出力する。
+// 配線グラフの整合性を確かめ、上板橋の配線図（ときわ台〜上板橋の区間）を参照画像と同じ座標系で
+// ヘッドレス描画して、重ね合わせ／差分を出力する。
 //   実行: npm run snapshot
 //   出力: snapshots/kami-itabashi.current.png / .overlay.png / .diff.png
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 import {
   KI_REF,
+  ikebukuroShikiGraph,
   tokiwadaiKamiitabashiGraph,
   tokiwadaiKamiitabashiSchematic,
 } from '../src/data/tojo/index.ts';
@@ -116,7 +118,11 @@ function diff(currentPng, refPng) {
 }
 
 async function main() {
-  const issues = validateGraph(tokiwadaiKamiitabashiGraph);
+  // アプリの区間（池袋〜志木）と、比較に使う ときわ台〜上板橋 の両方を確かめる
+  const issues = [
+    ...validateGraph(ikebukuroShikiGraph).map((m) => `池袋〜志木: ${m}`),
+    ...validateGraph(tokiwadaiKamiitabashiGraph).map((m) => `ときわ台〜上板橋: ${m}`),
+  ];
   if (issues.length) {
     console.error('[snapshot] graph validation failed:\n' + issues.join('\n'));
     process.exit(1);

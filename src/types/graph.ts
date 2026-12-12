@@ -8,8 +8,14 @@ export type LatLon = [lat: number, lon: number];
  * 配線図のノードを OSM の線路上のどこに置くか（scripts/osm/build-geo.mjs が読む）。
  *  - osmNode: OSM のノード（分岐点など）そのもの
  *  - track + near: OSM の線路（fetch.mjs の role 名）上で near に最も近い点
+ *  - way + near: OSM の way（ID）上で near に最も近い点
+ *  - near: いちばん近い線路の上の点（隣の線路と紛らわしいとエラー）
  */
-export type OsmAnchor = { osmNode: number } | { track: string; near: LatLon };
+export type OsmAnchor =
+  | { osmNode: number }
+  | { track: string; near: LatLon }
+  | { way: number; near: LatLon }
+  | { near: LatLon };
 
 export interface TrackNode {
   id: NodeId;

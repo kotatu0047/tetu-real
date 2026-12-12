@@ -1,15 +1,15 @@
-# tetu-real 引き継ぎ資料（2026-12-09 作成、2026-12-12 更新）
+# tetu-real 引き継ぎ資料（2026-12-09 作成、2026-12-13 更新）
 
 別のPCや新しい会話で作業を再開するための資料。まずこのファイルを読み、詳しい経緯は会話ログ（8章）を見る。作業の決まり（日本語で書く、push は確認する、など）はリポジトリ直下の `CLAUDE.md` にあり、Claude Code が自動で読み込む。
 
 > リポジトリ（public）に入れているのは `HANDOFF.md` と会話ログ（Markdown）だけ。参照画像（第三者の図）と Claude Code の会話データ（`.jsonl`、個人情報を含む）はリポジトリに入れていない（6章・7章）。
 
-## 1. プロジェクトの現状（2026-12-12）
+## 1. プロジェクトの現状（2026-12-13）
 
 - **リポジトリ**: https://github.com/kotatu0047/tetu-real （public、`main`）
 - **デモ**: https://kotatu0047.github.io/tetu-real/ （`main` へ push すると GitHub Actions が lint・ビルドして自動デプロイ）。`?view=map`・`?view=both` で地図表示
-- **状態**: 作業ツリーはクリーンで、すべて push 済み。デプロイも成功している
-- **内容**: 東武東上線 ときわ台〜上板橋 の配線図（SVG）と地図の上に、速度制限表と進路グラフから計算した列車を走らせる Web デモ
+- **状態**: 2026-12-13 に区間を池袋〜志木へ広げた（2章）。push したかどうかは `git status` / `git log origin/main..` で確かめる
+- **内容**: 東武東上線 池袋〜志木（14 駅）の配線図（SVG）と地図の上に、速度制限表と進路グラフから計算した列車を走らせる Web デモ
 - **技術**: React 19 + TypeScript + Vite 8、地図は Leaflet + 地理院タイル（淡色地図）。線路の形は OpenStreetMap（OSM）。開発用に resvg / sharp / pixelmatch（スナップショット比較）
 - **依存パッケージ**: `npm audit` は 0 件（2026-12-12 に vite 5→8、@vitejs/plugin-react 4→6、sharp 0.34→0.35 へ更新）
 - **Actions**: 2026-12-12 に各 action を Node 24 対応の版（checkout v7・setup-node v7・configure-pages v6・upload-pages-artifact v5・deploy-pages v5）へ上げ、「Node.js 20 は非推奨」の警告は解消した
@@ -20,17 +20,24 @@
 | `npm ci` | 依存関係を入れる（Node 22.19 で動作確認。Vite 8 は Node 20.19 / 22.12 以上が必要） |
 | `npm run dev` | 開発サーバー |
 | `npm run build` / `npm run lint` / `npm run typecheck` | ビルド・lint・型チェック |
-| `npm run snapshot` | 上板橋の配線図をヘッドレスで描画し、参照画像があれば重ねて差分を `snapshots/` に出す |
-| `npm run render-scene -- 60 125` | 指定時刻（秒）の画面を `snapshots/scene-*.png` に書き出す |
+| `npm run snapshot` | グラフの整合性チェック（両区間）と、上板橋の配線図の描画（参照画像があれば重ねて差分）を `snapshots/` に出す |
+| `npm run check-services` | デモの全列車を走らせて衝突（同じエッジ・分岐点に同時に 2 本）が無いか確かめ、着発時刻を表示 |
+| `npm run render-scene -- 600 --x 3300:6900` | 指定時刻（秒）の配線図を `snapshots/scene-*.png` に書き出す（`--x` で範囲を絞る） |
+| `npm run osm:inspect` | 下調べ用の帯図・分岐点の一覧・ホーム端の座標を `snapshots/osm-<区間>/` に出す |
 | `npm run osm:fetch` | OSM（Overpass API）から線路・ホームを取り直し、`src/data/tojo/osm/` に保存 |
 | `npm run osm:geo` | 配線図の各ノードの `osm` 指定から、エッジごとの地図上の線形と実長を `sections/*.geo.json` に書き出す |
 | `npm run osm:speeds` | 分岐器の番数・カーブ半径を推定し、制限速度の目安を `sections/*.speeds.json` と `docs/speed-estimate.md` に書き出す |
+| （osm の 4 つ共通） | `-- 区間ID` で区間を選べる（`scripts/osm/sections.mjs`。既定は `ikebukuro-shiki`、ほかに `tokiwadai-kamiitabashi`） |
 | `?diag=kami-itabashi` | 診断ビュー（参照画像があれば重ねて表示） |
 
 ### データの流れ
-1. `sections/tokiwadai-kamiitabashi.graph.ts`：配線のつながり・配線図の座標・各ノードの OSM 上の位置（分岐点は OSM のノード ID、ホーム端などは線路名＋近くの緯度経度）
-2. `npm run osm:geo` → `sections/tokiwadai-kamiitabashi.geo.json`：エッジごとの実長と地図上の線形。`data/tojo/index.ts` の `applyGeo` でグラフに付く
-3. `npm run osm:speeds` → `sections/tokiwadai-kamiitabashi.speeds.json`：推定の制限速度。`speedLimits.ts` の `manual`（手で書いた値）が優先
+1. `sections/ikebukuro-shiki.graph.ts`：`LineBuilder` で書いた配線のつながり・各ノードの段（0 = 下り本線、1 = 上り本線）と OSM 上の位置（分岐点は OSM のノード ID、ホーム端などは way ID＋緯度経度）
+2. `npm run osm:geo` → `sections/ikebukuro-shiki.geo.json`：エッジごとの実長と地図上の線形、ホームの輪郭。`data/tojo/index.ts` の `applyGeo` でグラフに付く
+3. `graph/lineLayout.ts` の `layoutLine`：基準の進路（下り本線・下り外側線）に沿った距離から配線図の横位置を決める（駅の付近は 1.3 px/m、駅間は 0.35 px/m）
+4. `npm run osm:speeds` → `sections/ikebukuro-shiki.speeds.json`：推定の制限速度。`speedLimits.ts` の `manual`（手で書いた値）が優先
+5. `sampleServices.ts`：経由ノードと停車ノードから `routeVia` で進路を作る。`npm run check-services` で衝突を確かめる
+
+旧区間の `tokiwadai-kamiitabashi.*`（上板橋を参照画像から座標化したもの）は、`snapshot` と `?diag=kami-itabashi` の比較用に残している。アプリ本体では使っていない。
 
 ## 2. これまでにやったこと
 
@@ -52,14 +59,25 @@
 5. **依存パッケージの脆弱性対応**：21件 → 0件。公開サイトに含まれる依存（react・react-dom・leaflet）には元々 0件で、すべて開発用ツールのものだった
 6. **記述の訂正**：「番線番号は OSM で確認した」は誤り。OSM で確かめられたのは線路の種類だけ（3章）
 
+### 2026-12-13（池袋〜志木へ拡張）
+ユーザーが池袋〜志木の配線略図のスクリーンショット（第三者の図。参照のみで、リポジトリには入れていない）をくれたので、それと OSM を見比べて区間を広げた。
+1. **OSM の取得を区間の設定で動くように**：`scripts/osm/sections.mjs`。線路名（東上・東武）で選び、つながる名前のない線路も足す。和光市付近だけ地下鉄（東京メトロ）も取る。線路 162・地下鉄 77・ホーム 28 way
+2. **配線の書き方を変えた**：`LineBuilder`（`graph/lineLayout.ts`）。ノードには段と OSM 上の位置だけを書き、配線図の横位置は OSM の距離から自動で決める。ノード 171、エッジ 194、延長 58.2 km
+3. **build-geo**：折れ角 35° までの経路探索。ほかのノードを通らない経路を優先する。ホームの輪郭も geo.json に入れる
+4. **速度の推定**：分岐器 88 か所。曲線の制限は役割ごとの既定値（本線 100 km/h など）より遅いときだけ書く
+5. **デモ運転**：6 列車。下り普通が上板橋で、上り普通が成増で急行を待つ。和光市で東京メトロ線（直通）と行き来する列車も 1 本ずつ。`npm run check-services` で衝突 0 を確かめた
+6. **画面**：「追従」ボタン（選択中の列車を中央に追う。最初はオン、ドラッグで止まる）。区間の外へ続く線（和光市の検車区への入口）には車止めを描かない
+7. **省略したところ**：下板橋の留置線の一部、朝霞の保線用の側線、和光市の検車区の構内、志木の留置線のはしごの一部（`ikebukuro-shiki.graph.ts` の先頭のコメント）
+
 ## 3. 未確認のこと・次の候補
 
 ### 未確認の仮の値
-- **番線番号（1〜4番線）**：配線図の上から順に振った仮の番号。OSM には番線番号のタグが無い。OSM で確かめたのは線路の種類と並び（南から 下副線・下り本線・上副線・上り本線、ホームは 下副線と下り本線の間・上副線と上り本線の間）だけ
+- **池袋〜志木の番線番号・発着番線**：データに入れていない。和光市〜志木の複々線の外側線・内側線のどちらが急行線かも未確認（デモでは急行が外側線、普通が内側線という想定）
+- **上板橋（旧区間）の番線番号（1〜4番線）**：配線図の上から順に振った仮の番号。OSM には番線番号のタグが無い。OSM で確かめたのは線路の種類と並び（南から 下副線・下り本線・上副線・上り本線、ホームは 下副線と下り本線の間・上副線と上り本線の間）だけ
   - データ内の `platform-kamiitabashi-12` / `-34`（OSM のホームの role 名）と `line:1` などのタグに仮の番号が残っている。番号が分かったらまとめて直す
 - **発着番線**：デモの「普通が待避、急行が通過」は待避駅によくある想定のシナリオ
 - **分岐器の番数と速度**：OSM の手描きの線形からの推定で、番数は 1 段階ずれうる。番数ごとの半径・速度（8番 140 m・25 km/h、10番 200 m・35 km/h、12番 300 m・45 km/h、16番 530 m・60 km/h）も一般的な目安。確かめたのは「10番は半径 200 m 程度」だけ
-- **駅間・ときわ台付近の速度**：`speedLimits.ts` の `manual` にある 95 km/h はデモ用の仮値
+- **駅間の速度**：本線は役割の既定値 100 km/h のまま（旧区間の 95 km/h の仮値は削除した）。実際の最高速度・区間ごとの制限は未確認
 
 ### 確かめ方（ユーザーが調べに行く予定）
 - 番線番号：東武の公式サイトの駅構内図、駅の案内表示
@@ -68,7 +86,9 @@
 - 分かった値は `speedLimits.ts` の `manual` に書く（推定より優先される）
 
 ### その他の候補
-- 区間を増やす（`line.meta.ts` の `sections` に候補あり）。新しい区間も OSM の手順（fetch → graph.ts に osm 指定 → osm:geo → osm:speeds）で作れる
+- 区間を増やす（志木より先。`line.meta.ts` の `sections` に候補あり）。`scripts/osm/sections.mjs` に区間を足し、fetch → inspect → graph.ts → osm:geo → osm:speeds の順で作れる
+- 省略した側線を足す。和光市の検車区の構内を描く
+- 配線図の全体表示（LOD 0）は横に長すぎて細い。駅を選んで飛ぶ機能などを検討
 
 ## 4. OSM について
 

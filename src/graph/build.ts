@@ -18,7 +18,7 @@ export function polylineLength(pts: Pt[]): number {
 }
 
 /** 役割ごとの既定最高速度 [km/h]（speedLimits で個別に上書きする前提の仮値） */
-const ROLE_VMAX_KMH: Record<EdgeRole, number> = {
+export const ROLE_VMAX_KMH: Record<EdgeRole, number> = {
   main: 100,
   platform: 100,
   pass: 100,
@@ -27,7 +27,7 @@ const ROLE_VMAX_KMH: Record<EdgeRole, number> = {
   siding: 25,
 };
 
-const ROLE_LOD_MIN: Record<EdgeRole, 0 | 1 | 2> = {
+export const ROLE_LOD_MIN: Record<EdgeRole, 0 | 1 | 2> = {
   main: 1,
   platform: 1,
   pass: 1,

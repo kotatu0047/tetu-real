@@ -6,10 +6,7 @@ export const tojoLineMeta = {
   terminals: { north: 'ikebukuro', south: 'yorii' },
   /** 配線図 digitize の進捗管理用（未実装区間は false） */
   sections: [
-    { id: 'ikebukuro', name: '池袋駅構内', ready: false },
-    { id: 'kita-ikebukuro-tokiwadai', name: '北池袋〜ときわ台', ready: false },
-    { id: 'tokiwadai-kamiitabashi', name: 'ときわ台〜上板橋', ready: true },
-    { id: 'wakoshi', name: '和光市（副都心線接続・4線）', ready: false },
+    { id: 'ikebukuro-shiki', name: '池袋〜志木（和光市の地下鉄接続・和光市〜志木の複々線を含む）', ready: true },
     { id: 'kawagoeshi-depot', name: '川越市検車区', ready: false },
     { id: 'shinrinkoen-depot', name: '森林公園検修区', ready: false },
     { id: 'sakado-ogose', name: '坂戸〜小川町（越生支線分岐）', ready: false },

@@ -47,6 +47,8 @@ export interface SectionGeo {
   source: string;
   nodes: Record<string, LatLon>;
   edges: Record<string, { lengthM: number; coords: LatLon[] }>;
+  /** 地図に描くホームの輪郭 */
+  platforms?: LatLon[][];
 }
 
 /**

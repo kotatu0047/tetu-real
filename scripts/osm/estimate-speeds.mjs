@@ -1,7 +1,7 @@
 // OSM の線形から、分岐器の番数とカーブ半径を推定し、エッジごとの制限速度の目安を出す。
-//   実行: npm run osm:speeds
-//   出力: src/data/tojo/sections/tokiwadai-kamiitabashi.speeds.json（speedLimits.ts が読む）
-//         docs/speed-estimate.md（推定の根拠）
+//   実行: npm run osm:speeds [-- 区間ID]
+//   出力: src/data/tojo/sections/<区間>.speeds.json（speedLimits.ts が読む）
+//         docs/speed-estimate.md（推定の根拠。区間の設定 speedDoc）
 //
 // 推定方法（どちらも OSM の手描きの線形が元なので、目安にとどまる）
 //  - 分岐器: 分岐点から L = 30 m 先での直線側と分岐側の離れ e から、リード曲線の半径を
@@ -10,14 +10,18 @@
 //    V = √((C + Cd) · R / 11.8)（狭軌、カント C = 105 mm、不足カント Cd = 75 mm）。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { LocalProjection } from '../../src/graph/geo.ts';
-import { tokiwadaiKamiitabashiGraph as graph } from '../../src/data/tojo/index.ts';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LocalProjection, applyGeo } from '../../src/graph/geo.ts';
+import { sectionFromArgs } from './sections.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const osm = JSON.parse(readFileSync(resolve(ROOT, 'src/data/tojo/osm/tokiwadai-kamiitabashi.osm.json'), 'utf8'));
-const OUT_JSON = resolve(ROOT, 'src/data/tojo/sections/tokiwadai-kamiitabashi.speeds.json');
-const OUT_MD = resolve(ROOT, 'docs/speed-estimate.md');
+const section = sectionFromArgs();
+if (!section.speeds) throw new Error(`区間 ${section.id} は速度を推定しない（sections.mjs に speeds が無い）`);
+const topology = (await import(pathToFileURL(resolve(ROOT, section.graphModule)).href))[section.graphExport];
+const graph = applyGeo(topology, JSON.parse(readFileSync(resolve(ROOT, section.geo), 'utf8')));
+const osm = JSON.parse(readFileSync(resolve(ROOT, section.osm), 'utf8'));
+const OUT_JSON = resolve(ROOT, section.speeds);
+const OUT_MD = section.speedDoc ? resolve(ROOT, section.speedDoc) : null;
 
 /** 番数 → リード曲線半径の目安 [m]・分岐側の制限速度の目安 [km/h]（いずれも未確認の一般値） */
 const TURNOUTS = [
@@ -32,7 +36,7 @@ const CANT_DEFICIENCY_MM = 75;
 /** これより速い曲線制限は書かない（線区の最高速度で頭打ちになるため） */
 const CURVE_REPORT_MAX_KMH = 110;
 
-const rails = osm.ways.filter((w) => w.tags.railway === 'rail');
+const rails = osm.ways.filter((w) => w.tags.railway === 'rail' || w.tags.railway === 'subway');
 const proj = new LocalProjection(rails[0].coords[0]);
 const xy = new Map();
 const adj = new Map();
@@ -47,6 +51,7 @@ for (const w of rails) {
     const [a, b] = [w.nodes[i], w.nodes[i + 1]];
     if (!adj.has(a)) adj.set(a, []);
     if (!adj.has(b)) adj.set(b, []);
+    if (a === b || adj.get(a).includes(b)) continue;
     adj.get(a).push(b);
     adj.get(b).push(a);
   }
@@ -81,9 +86,13 @@ const anchorName = new Map(
     .filter((n) => n.osm && 'osmNode' in n.osm)
     .map((n) => [n.osm.osmNode, n.id]),
 );
+// 配線グラフのエッジが通る OSM ノードだけを調べる（範囲内の側線群などは除く）
+const keyOf = (c) => `${c[0].toFixed(7)},${c[1].toFixed(7)}`;
+const nodeAtCoord = new Map(rails.flatMap((w) => w.nodes.map((n, i) => [keyOf(w.coords[i]), n])));
+const usedNodes = new Set(Object.values(graph.edges).flatMap((e) => e.geoLine.map((c) => nodeAtCoord.get(keyOf(c)))));
 const turnouts = [];
 for (const [node, nbrs] of adj) {
-  if (nbrs.length !== 3) continue;
+  if (nbrs.length !== 3 || !usedNodes.has(node)) continue;
   const p = xy.get(node);
   const tips = nbrs.map((n) => ({ first: n, at: walk(node, n, PROBE_M) }));
   tips.forEach((t) => (t.h = heading(p, t.at)));
@@ -114,8 +123,6 @@ for (const [node, nbrs] of adj) {
 
 // 分岐側を通るエッジに番数の制限速度を付ける
 const edgeTurnout = new Map();
-const keyOf = (c) => `${c[0].toFixed(7)},${c[1].toFixed(7)}`;
-const nodeAtCoord = new Map(rails.flatMap((w) => w.nodes.map((n, i) => [keyOf(w.coords[i]), n])));
 for (const e of Object.values(graph.edges)) {
   const ids = e.geoLine.map((c) => nodeAtCoord.get(keyOf(c)));
   for (const t of turnouts) {
@@ -163,7 +170,11 @@ const rows = Object.values(graph.edges).map((e) => {
   }
   const tos = edgeTurnout.get(e.id) ?? [];
   const turnoutVmax = tos.length ? Math.min(...tos.map((t) => t.vmaxKmh)) : null;
-  const curveLimit = curve && curve.vmaxKmh < CURVE_REPORT_MAX_KMH ? Math.floor(curve.vmaxKmh / 5) * 5 : null;
+  // 役割ごとの既定値（本線 100 km/h など）より速い曲線制限は書かない
+  const curveLimit =
+    curve && curve.vmaxKmh < Math.min(CURVE_REPORT_MAX_KMH, e.defaultVmaxKmh ?? Infinity)
+      ? Math.floor(curve.vmaxKmh / 5) * 5
+      : null;
   const limits = [turnoutVmax, curveLimit].filter((v) => v != null);
   return { e, curve, tos, vmaxKmh: limits.length ? Math.min(...limits) : null };
 });
@@ -176,7 +187,7 @@ writeFileSync(
 
 const fmtR = (r) => (Number.isFinite(r) ? `${Math.round(r)} m` : '直線');
 const md = [
-  '# 制限速度の推定（ときわ台〜上板橋）',
+  `# 制限速度の推定（${section.name}）`,
   '',
   '`npm run osm:speeds` が OpenStreetMap の線形（© OpenStreetMap contributors）から生成。**目安であり、実際の制限速度ではない。**',
   '',
@@ -205,5 +216,5 @@ const md = [
   ),
   '',
 ].join('\n');
-writeFileSync(OUT_MD, md);
-console.log(md);
+if (OUT_MD) writeFileSync(OUT_MD, md);
+console.log(`保存: ${OUT_JSON}${OUT_MD ? `、${OUT_MD}` : ''}（分岐器 ${turnouts.length}、制限のあるエッジ ${Object.keys(speeds).length}）`);

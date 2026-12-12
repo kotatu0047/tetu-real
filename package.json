@@ -10,10 +10,12 @@
     "preview": "vite preview",
     "snapshot": "tsx scripts/snapshot.mjs",
     "render-scene": "tsx scripts/render-scene.mjs",
+    "check-services": "tsx scripts/check-services.mjs",
     "typecheck": "tsc -b",
     "osm:fetch": "node scripts/osm/fetch.mjs",
     "osm:geo": "tsx scripts/osm/build-geo.mjs",
-    "osm:speeds": "tsx scripts/osm/estimate-speeds.mjs"
+    "osm:speeds": "tsx scripts/osm/estimate-speeds.mjs",
+    "osm:inspect": "tsx scripts/osm/inspect.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

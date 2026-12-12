@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import './App.css';
 import {
+  ikebukuroShikiGraph,
+  ikebukuroShikiMap,
+  ikebukuroShikiSchematic,
   tojoLineMeta,
   tojoServices,
   tojoSpeedLimits,
-  tokiwadaiKamiitabashiGraph,
-  tokiwadaiKamiitabashiMap,
-  tokiwadaiKamiitabashiSchematic,
 } from './data/tojo';
 import { geoRouteGeometry, LocalProjection } from './graph/geo';
 import { useSimulationClock } from './hooks/useSimulationClock';
@@ -18,9 +18,9 @@ import { msToKmh } from './sim/kinematics';
 import { simulateRoute, type SimState } from './sim/simulateRoute';
 import { trainLengthM } from './types/train';
 
-const graph = tokiwadaiKamiitabashiGraph;
-const schematic = tokiwadaiKamiitabashiSchematic;
-const mapFeatures = tokiwadaiKamiitabashiMap;
+const graph = ikebukuroShikiGraph;
+const schematic = ikebukuroShikiSchematic;
+const mapFeatures = ikebukuroShikiMap;
 /** 地図上で列車を動かすための平面座標の原点 */
 const proj = new LocalProjection(mapFeatures.stations[0].at);
 
@@ -130,13 +130,15 @@ function App() {
 
   const sel = states[selected];
   const selHead = sel.state ? sel.sim.geometry.headAt(sel.state.headM) : null;
+  /** 選択中の列車の先頭（配線図の座標。区間外にいるときは端の点） */
+  const selPoint = sel.state ? sel.sim.geometry.pointAt(sel.state.headM) : null;
   const lod = resolveLod(viewport.scale);
 
   return (
     <div className="app">
       <section className="diagram-stage" aria-label="配線図と地図">
         <div className="diagram-title">
-          {tojoLineMeta.name} <span>ときわ台〜上板橋</span>
+          {tojoLineMeta.name} <span>池袋〜志木</span>
         </div>
         <div className="view-switch" role="group" aria-label="表示">
           {(Object.keys(VIEW_LABEL) as ViewMode[]).map((v) => (
@@ -157,6 +159,7 @@ function App() {
                 worldWidth={schematic.world.width}
                 worldHeight={schematic.world.height}
                 onTransformChange={setViewport}
+                followX={selPoint?.x ?? null}
               >
                 {(t) => (
                   <SchematicSvg
