@@ -161,5 +161,6 @@ Claude Code は会話を `~/.claude/projects/<作業フォルダのパスの / �
 | `log-1-refactor-session.md` | 会話ログ1（改修〜OSM 調査、再起動で中断）。ツール呼び出しは先頭だけ |
 | `log-2-after-reboot.md` | 会話ログ2（再起動後、引き継ぎ資料を作るまで） |
 | `log-3-osm-map-session.md` | 会話ログ3（別PCで再開：OSM・地図表示・速度推定・依存更新・記述の訂正・Actions の警告・CLAUDE.md、2026-12-12〜13） |
+| `log-4-ikebukuro-shiki.md` | 会話ログ4（配線略図のスクリーンショットを見て池袋〜志木へ拡張、push、2026-12-13）。会話が長く途中で要約された箇所は、要約文がそのまま入っている |
 | `claude-session/`（元のPCの tar.gz のみ） | Claude Code の会話データ（`.jsonl`）とメモ |
 | `ref-images/`（元のPCの tar.gz のみ） | git に入れていない参照画像（第三者の図。公開・コミットしない） |
