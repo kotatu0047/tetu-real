@@ -12,6 +12,7 @@
 - **内容**: 東武東上線 ときわ台〜上板橋 の配線図（SVG）と地図の上に、速度制限表と進路グラフから計算した列車を走らせる Web デモ
 - **技術**: React 19 + TypeScript + Vite 8、地図は Leaflet + 地理院タイル（淡色地図）。線路の形は OpenStreetMap（OSM）。開発用に resvg / sharp / pixelmatch（スナップショット比較）
 - **依存パッケージ**: `npm audit` は 0 件（2026-12-12 に vite 5→8、@vitejs/plugin-react 4→6、sharp 0.34→0.35 へ更新）
+- **Actions**: 2026-12-12 に各 action を Node 24 対応の版（checkout v7・setup-node v7・configure-pages v6・upload-pages-artifact v5・deploy-pages v5）へ上げ、「Node.js 20 は非推奨」の警告は解消した
 
 ### 主なコマンド
 | コマンド | 内容 |
@@ -67,7 +68,6 @@
 - 分かった値は `speedLimits.ts` の `manual` に書く（推定より優先される）
 
 ### その他の候補
-- Actions のログに「Node.js 20 は非推奨」の警告（`actions/checkout@v4`・`setup-node@v4`・`configure-pages@v5`・`upload-pages-artifact@v3`・`deploy-pages@v4`）。デプロイは成功している。各 action の新しいメジャー版に上げれば消える見込み
 - 区間を増やす（`line.meta.ts` の `sections` に候補あり）。新しい区間も OSM の手順（fetch → graph.ts に osm 指定 → osm:geo → osm:speeds）で作れる
 
 ## 4. OSM について
