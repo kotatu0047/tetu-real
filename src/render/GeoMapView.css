@@ -1,0 +1,12 @@
+.geo-map {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: #eef0f2;
+}
+
+.geo-map .geo-station-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 2px 6px;
+}

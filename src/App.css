@@ -30,7 +30,7 @@
   position: absolute;
   top: 12px;
   left: 14px;
-  z-index: 2;
+  z-index: 1000; /* Leaflet の地図より前 */
   font-size: 0.95rem;
   font-weight: 700;
   pointer-events: none;
@@ -216,4 +216,55 @@
 .segments th {
   color: #222;
   background: #f0f0f0;
+}
+
+/* ---- 表示の切り替え（配線図 / 地図 / 両方） ---- */
+.view-switch {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000; /* Leaflet の地図より前 */
+  display: flex;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.view-switch button {
+  border: none;
+  border-radius: 0;
+  padding: 4px 12px;
+  background: #fff;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.view-switch button + button {
+  border-left: 1px solid #bbb;
+}
+
+.view-switch button[aria-pressed='true'] {
+  background: #2f6fde;
+  color: #fff;
+}
+
+.diagram-panes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.diagram-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.diagram-panes--both .diagram-pane + .diagram-pane {
+  border-top: 1px solid #ccc;
 }

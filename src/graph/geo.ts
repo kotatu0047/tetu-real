@@ -1,4 +1,5 @@
-import type { LatLon, TrackGraph } from '../types/graph';
+import type { LatLon, RoutedEdge, TrackGraph } from '../types/graph';
+import { RouteGeometry } from './routeGeometry';
 
 /** 地球の平均半径 [m] */
 const EARTH_R = 6_371_008.8;
@@ -75,4 +76,16 @@ export function applyGeo(graph: TrackGraph, geo: SectionGeo): TrackGraph {
     }),
   );
   return { nodes, edges };
+}
+
+/** 進路を地図上の平面座標（proj）で扱う RouteGeometry。applyGeo 済みのグラフが必要 */
+export function geoRouteGeometry(
+  graph: TrackGraph,
+  route: RoutedEdge[],
+  proj: LocalProjection,
+): RouteGeometry {
+  return new RouteGeometry(graph, route, (edge) => {
+    if (!edge.geoLine) throw new Error(`${edge.id}: 地図上の線形が無い（applyGeo 前のグラフ）`);
+    return edge.geoLine.map((c) => proj.toXY(c));
+  });
 }

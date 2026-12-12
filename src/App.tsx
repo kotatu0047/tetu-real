@@ -5,9 +5,12 @@ import {
   tojoServices,
   tojoSpeedLimits,
   tokiwadaiKamiitabashiGraph,
+  tokiwadaiKamiitabashiMap,
   tokiwadaiKamiitabashiSchematic,
 } from './data/tojo';
+import { geoRouteGeometry, LocalProjection } from './graph/geo';
 import { useSimulationClock } from './hooks/useSimulationClock';
+import { GeoMapView } from './render/GeoMapView';
 import { resolveLod } from './render/lod';
 import { SchematicSvg, type TrainView } from './render/SchematicSvg';
 import { SchematicViewport, type ViewportTransform } from './render/SchematicViewport';
@@ -17,6 +20,16 @@ import { trainLengthM } from './types/train';
 
 const graph = tokiwadaiKamiitabashiGraph;
 const schematic = tokiwadaiKamiitabashiSchematic;
+const mapFeatures = tokiwadaiKamiitabashiMap;
+/** 地図上で列車を動かすための平面座標の原点 */
+const proj = new LocalProjection(mapFeatures.stations[0].at);
+
+type ViewMode = 'schematic' | 'map' | 'both';
+const VIEW_LABEL: Record<ViewMode, string> = { schematic: '配線図', map: '地図', both: '両方' };
+const initialView = (): ViewMode => {
+  const v = new URLSearchParams(window.location.search).get('view');
+  return v === 'map' || v === 'both' ? v : 'schematic';
+};
 
 /** 最後の列車が抜けてから少し余白を置く */
 const TAIL_PAD_SEC = 3;
@@ -43,6 +56,7 @@ function App() {
   const [selected, setSelected] = useState(0);
   const [viewport, setViewport] = useState<ViewportTransform>({ x: 0, y: 0, scale: 1 });
   const [showDetails, setShowDetails] = useState(false);
+  const [view, setView] = useState<ViewMode>(initialView);
 
   const runs = useMemo(
     () =>
@@ -53,6 +67,8 @@ function App() {
           entrySpeedKmh: svc.entrySpeedKmh,
           exitRunning: svc.exitRunning,
         }),
+        /** 地図上の同じ進路（距離は配線図と共通） */
+        geoGeometry: geoRouteGeometry(graph, svc.route, proj),
       })),
     [],
   );
@@ -65,7 +81,7 @@ function App() {
   const onEnd = useCallback(() => setPlaying(false), []);
   const { elapsedSec, reset, seek } = useSimulationClock(totalSec, playing, speed, onEnd);
 
-  const states = runs.map(({ svc, sim }) => {
+  const states = runs.map(({ svc, sim, geoGeometry }) => {
     const local = elapsedSec - svc.departSec;
     let status: TrainStatus;
     let state: SimState | null = null;
@@ -80,22 +96,36 @@ function App() {
       state = sim.stateAt(local);
       status = state.dwelling ? 'dwelling' : 'running';
     }
-    return { svc, sim, state, status };
+    return { svc, sim, geoGeometry, state, status };
   });
 
-  const trains: TrainView[] = states.flatMap((s, i) =>
-    s.state
-      ? [
-          {
-            id: s.svc.id,
-            spec: s.svc.train,
-            direction: s.svc.direction,
-            geometry: s.sim.geometry,
-            headM: s.state.headM,
-            highlighted: i === selected,
-          },
-        ]
-      : [],
+  /** 表示中の列車（geometry だけ配線図用・地図用で差し替える） */
+  const trainViews = (geometryOf: (s: (typeof states)[number]) => TrainView['geometry']): TrainView[] =>
+    states.flatMap((s, i) =>
+      s.state
+        ? [
+            {
+              id: s.svc.id,
+              spec: s.svc.train,
+              direction: s.svc.direction,
+              geometry: geometryOf(s),
+              headM: s.state.headM,
+              highlighted: i === selected,
+            },
+          ]
+        : [],
+    );
+  const trains = trainViews((s) => s.sim.geometry);
+  const geoTrains = trainViews((s) => s.geoGeometry);
+
+  const selectRun = runs[selected];
+  const geoHighlight = useMemo(
+    () => ({ geometry: selectRun.geoGeometry, color: selectRun.svc.train.color ?? '#2f6fde' }),
+    [selectRun],
+  );
+  const onSelectTrain = useCallback(
+    (id: string) => setSelected(runs.findIndex((r) => r.svc.id === id)),
+    [runs],
   );
 
   const sel = states[selected];
@@ -104,25 +134,57 @@ function App() {
 
   return (
     <div className="app">
-      <section className="diagram-stage" aria-label="配線図">
+      <section className="diagram-stage" aria-label="配線図と地図">
         <div className="diagram-title">
           {tojoLineMeta.name} <span>ときわ台〜上板橋</span>
         </div>
-        <SchematicViewport
-          worldWidth={schematic.world.width}
-          worldHeight={schematic.world.height}
-          onTransformChange={setViewport}
-        >
-          {(t) => (
-            <SchematicSvg
-              graph={graph}
-              schematic={schematic}
-              lod={resolveLod(t.scale)}
-              trains={trains}
-              highlightRoute={{ geometry: sel.sim.geometry, color: sel.svc.train.color ?? '#2f6fde' }}
-            />
+        <div className="view-switch" role="group" aria-label="表示">
+          {(Object.keys(VIEW_LABEL) as ViewMode[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+            >
+              {VIEW_LABEL[v]}
+            </button>
+          ))}
+        </div>
+        <div className={`diagram-panes diagram-panes--${view}`}>
+          {view !== 'map' && (
+            <div className="diagram-pane">
+              <SchematicViewport
+                worldWidth={schematic.world.width}
+                worldHeight={schematic.world.height}
+                onTransformChange={setViewport}
+              >
+                {(t) => (
+                  <SchematicSvg
+                    graph={graph}
+                    schematic={schematic}
+                    lod={resolveLod(t.scale)}
+                    trains={trains}
+                    highlightRoute={{ geometry: sel.sim.geometry, color: sel.svc.train.color ?? '#2f6fde' }}
+                  />
+                )}
+              </SchematicViewport>
+            </div>
           )}
-        </SchematicViewport>
+          {view !== 'schematic' && (
+            <div className="diagram-pane">
+              <GeoMapView
+                graph={graph}
+                proj={proj}
+                platforms={mapFeatures.platforms}
+                stations={mapFeatures.stations}
+                attribution={mapFeatures.attribution}
+                trains={geoTrains}
+                highlightRoute={geoHighlight}
+                onSelectTrain={onSelectTrain}
+              />
+            </div>
+          )}
+        </div>
       </section>
 
       <footer className="control-dock">

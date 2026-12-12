@@ -17,17 +17,23 @@ interface Part {
 /**
  * 進路を「始端からの距離 s [m]」で扱うためのジオメトリ。
  * 各エッジ内では、実長 lengthM を折れ線長に比例して割り当てる（配線図は縮尺が一定でない）。
+ * line でエッジの折れ線を選ぶ（既定は配線図の polyline。地図では geoLine を平面に直したもの）。
  */
 export class RouteGeometry {
   readonly parts: Part[];
   readonly totalM: number;
 
-  constructor(graph: TrackGraph, route: RoutedEdge[]) {
+  constructor(
+    graph: TrackGraph,
+    route: RoutedEdge[],
+    line: (edge: TrackEdge) => Pt[] = (edge) => edge.polyline,
+  ) {
     let s = 0;
     this.parts = route.map((re) => {
       const edge = graph.edges[re.edgeId];
       if (!edge) throw new Error(`RouteGeometry: unknown edge ${re.edgeId}`);
-      const pts = re.forward ? edge.polyline : [...edge.polyline].reverse();
+      const edgePts = line(edge);
+      const pts = re.forward ? edgePts : [...edgePts].reverse();
       const totalPx = polylineLength(pts) || 1;
       const cumM = [0];
       let acc = 0;
